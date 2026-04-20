@@ -1,4 +1,98 @@
-## Student Name:
-## Student ID: 
+## Student Name: Sarah Ejaz
+## Student ID: 220259834
 
-Requirements #1:
+Problem Summary:
+The objective of the system is to recommend available appointment slots within a specific time window.
+
+Requirements:
+Requirement #1:
+Users will enter the start and end time of working hours.
+
+Requirement #2:
+Users will enter existing busy intervals.
+
+Requirement #3:
+Users will enter a meeting duration.
+
+Requirement #4:
+Users will enter an optional buffer time between meetings.
+
+Requirement #5:
+The system shall display chronologically ordered appointment slots that fulfill the user's constraints.
+
+Constraints (C):
+Constraint #1:
+All recommended slots must be within working hours.
+
+Constraint #2:
+All recommended slots must not overlap busy intervals.
+
+Constraint #3:
+All recommended slots must not take up buffer time.
+
+Constraint #4:
+All recommended slots must be deterministic in order under the same inputs.
+
+Constraint #5:
+All recommended slots must have durations at least as long as the required duration.
+
+Constraint #6:
+All recommended slots must be in chronological order.
+
+Acceptance Criteria (AC):
+AC1:
+Given I have my working hours,
+When I enter the start and end time of my working hours,
+Then I should see recommended slots that are within my working hours.
+Linked Constraint ID: C1
+
+AC2:
+Given I have busy intervals,12
+When I enter the start and end time of my busy intervals,
+Then I should see recommended slots that do not overlap my busy intervals.
+Linked Constraint ID: C2
+
+AC3:
+Given I have buffer time between meetings,
+When I enter the duration of my buffer time,
+Then I should see recommended slots that do not overlap with the buffer time.
+Linked Constraint ID: C3
+
+AC4:
+Given I have details of my schedule and meetings,
+When I enter the details of my schedule and meetings,
+Then I should see recommended slots that have the same order with the same inputs.
+Linked Constraint ID: C4
+
+AC5:
+Given I have a meeting,
+When I enter the duration of the meeting,
+Then I should see recommended slots with durations at least as long as the required duration.
+Linked Constraint ID: C5
+
+AC6:
+Given I have a meeting,
+When I enter the details of the meeting,
+Then I should see recommended slots in chronological order.
+Linked Constraint ID: C6
+
+Edge Cases (EC):
+EC1: Overlapping busy intervals
+Description: The user enters a busy interval during which there is already an existing busy interval.
+Linked Constraint ID(s): C2
+Covered by Acceptance Criteria ID(s): AC2
+
+EC2: Availability during buffer time
+Description: There is an available meeting time but it overlaps with buffer time.
+Linked Constraint ID(s): C3
+Covered by Acceptance Criteria ID(s): AC3
+
+EC3: Meeting duration
+Description: Duration of meeting is longer than any available gap.
+Linked Constraint ID(s): C5
+Covered by Acceptance Criteria ID(s): AC5
+
+EC4: Lack of availability
+Description: There is no availability within working hours.
+Linked Constraint ID(s): C1
+Covered by Acceptance Criteria ID(s): AC1
