@@ -1,6 +1,8 @@
 ## Student Name:
 ## Student ID: 
 
+LLM not used in this step.
+
 Prompt #1: {}
 Response #1: {}
 --------------------------------------------------

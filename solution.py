@@ -91,17 +91,7 @@ class Slot:
     Deterministic ordering: sort by start_time ascending.
     """
     start_time: time
-    duration: int  # duration in minutes
-    end_time: time = None  # default value will be set in __post_init__
-
-    def __post_init__(self):
-        # Calculate end_time after the Slot instance is created
-        start_minutes = time_to_minutes(self.start_time)
-        end_minutes = start_minutes + self.duration
-        object.__setattr__(self, 'end_time', minutes_to_time(end_minutes))
-
-    def __repr__(self):
-        return f"Slot({self.start_time}, {self.end_time})"
+    end_time: time
 
 
 class InfeasibleSchedule(Exception):
@@ -149,67 +139,133 @@ def suggest_slots(
     # TODO: Implement as per lab handout requirements and constraints.
     ##################################################################
 
-    # Convert working hours and busy intervals to minutes
-    working_start = time_to_minutes(working_hours.start)
-    working_end = time_to_minutes(working_hours.end)
-    busy_intervals_minutes = [
-        (time_to_minutes(interval.start), time_to_minutes(interval.end))
-        for interval in busy_intervals
-    ]
-    
-    # If candidate window is provided, convert it to minutes
-    candidate_start = time_to_minutes(candidate_window.start) if candidate_window else working_start
-    candidate_end = time_to_minutes(candidate_window.end) if candidate_window else working_end
-    
-    # Helper function to check if a time range overlaps with busy intervals
-    def overlaps_with_busy(start_time, end_time, busy_intervals, buffer):
-        for busy_start, busy_end in busy_intervals:
-            # Check if the slot (including buffer) overlaps with any busy interval
-            if not (end_time + buffer <= busy_start or start_time >= busy_end + buffer):
-                return True
-        return False
-    
-    # Helper function to check if the time range lies within the allowed working hours and candidate window
-    def is_within_allowed_window(start_time, end_time, working_hours, candidate_window):
-        candidate_start = time_to_minutes(candidate_window.start) if candidate_window else working_hours[0]
-        candidate_end = time_to_minutes(candidate_window.end) if candidate_window else working_hours[1]
+    # -------------------------
+    # Normalize inputs
+    # -------------------------
+    if isinstance(day, str):
+        day = datetime.strptime(day, "%Y-%m-%d").date()
 
-        if start_time < working_hours[0] or end_time > working_hours[1]:
-            return False
-        if candidate_window:
-            if start_time < candidate_start or end_time > candidate_end:
-                return False
-        return True
-    
-    # Generate the list of potential slots
-    slots = []
-    current_time = candidate_start
-    
-    # Loop over time slots, adding duration and buffer as necessary
-    while current_time + duration <= candidate_end:
-        end_time = current_time + duration
-        
-        # Check if the slot is within working hours and doesn't overlap busy intervals
-        if is_within_allowed_window(current_time, end_time, (working_start, working_end), candidate_window) and not overlaps_with_busy(current_time, end_time, busy_intervals_minutes, buffer):
-            start_time_obj = minutes_to_time(current_time)  # Convert current_time to time object
-            slots.append(Slot(start_time_obj, duration))
-        
-        # Increment current_time by duration + buffer, but avoid slots within busy intervals
-        current_time += duration  # Move time by the meeting duration
-        current_time += buffer  # Apply buffer after each slot
+    if isinstance(duration, int):
+        duration = timedelta(minutes=duration)
 
-        # Check if the next slot still overlaps with busy intervals
-        if overlaps_with_busy(current_time, current_time + duration, busy_intervals_minutes, buffer):
-            # Skip the current time until we find a valid slot that does not overlap
+    if isinstance(buffer, int):
+        buffer = timedelta(minutes=buffer)
+
+    # -------------------------
+    # C10: Input validation
+    # -------------------------
+    if duration <= timedelta(0):
+        raise ValueError("Meeting duration must be greater than 0.")
+
+    if buffer < timedelta(0):
+        raise ValueError("Buffer time cannot be negative.")
+
+    if n < 0:
+        raise ValueError("n must be >= 0.")
+
+    if working_hours.start >= working_hours.end:
+        raise ValueError("Working hours must have start < end.")
+
+    if candidate_window and candidate_window.start >= candidate_window.end:
+        raise ValueError("Candidate window must have start < end.")
+
+    # -------------------------
+    # Helper
+    # -------------------------
+    def to_dt(t):
+        if isinstance(t, str):
+            t = datetime.strptime(t, "%H:%M").time()
+        return datetime.combine(day, t)
+
+    # -------------------------
+    # Step 1: Working window
+    # -------------------------
+    work_start = to_dt(working_hours.start)
+    work_end = to_dt(working_hours.end)
+
+    if candidate_window:
+        cand_start = to_dt(candidate_window.start)
+        cand_end = to_dt(candidate_window.end)
+
+        work_start = max(work_start, cand_start)
+        work_end = min(work_end, cand_end)
+
+        if work_start >= work_end:
+            return []
+
+    # -------------------------
+    # Step 2: Normalize busy intervals
+    # Apply buffer BOTH sides (FIX)
+    # -------------------------
+    normalized = []
+    for b in busy_intervals:
+        if b.start >= b.end:
             continue
-    
-    # Sort slots by start_time (this should naturally be in order as we're incrementing minute-by-minute)
-    slots.sort(key=lambda slot: slot.start_time)
-    
-    # If 'n' is provided, limit the number of suggested slots
-    if n > 0:
-        slots = slots[:n]
-    
+
+        start = to_dt(b.start) - buffer
+        end = to_dt(b.end) + buffer
+
+        if end <= work_start or start >= work_end:
+            continue
+
+        start = max(start, work_start)
+        end = min(end, work_end)
+
+        normalized.append((start, end))
+
+    # -------------------------
+    # Step 3: Merge intervals
+    # -------------------------
+    normalized.sort(key=lambda x: (x[0], x[1]))
+
+    merged = []
+    for interval in normalized:
+        if not merged:
+            merged.append(interval)
+        else:
+            prev_start, prev_end = merged[-1]
+            curr_start, curr_end = interval
+
+            if curr_start <= prev_end:
+                merged[-1] = (prev_start, max(prev_end, curr_end))
+            else:
+                merged.append(interval)
+
+    # -------------------------
+    # Step 4: Free intervals
+    # -------------------------
+    free_intervals = []
+    cursor = work_start
+
+    for start, end in merged:
+        if cursor < start:
+            free_intervals.append((cursor, start))
+        cursor = max(cursor, end)
+
+    if cursor < work_end:
+        free_intervals.append((cursor, work_end))
+
+    # -------------------------
+    # Step 5: Generate slots
+    # -------------------------
+    slots = []
+    step = timedelta(minutes=1)
+
+    for free_start, free_end in free_intervals:
+        current = free_start
+
+        while current + duration <= free_end:
+            slot = Slot(
+                start_time=current.time(),
+                end_time=(current + duration).time()
+            )
+            slots.append(slot)
+
+            if len(slots) >= n:
+                return slots
+
+            current += step
+
     return slots
 
     raise NotImplementedError("suggest_slots has not been implemented yet")

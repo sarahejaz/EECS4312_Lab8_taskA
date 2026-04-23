@@ -179,3 +179,35 @@ def test_a5_buffer_eliminates_small_gaps():
 #################################################################################
 # Add your own additional tests here to cover more cases and edge cases as needed.
 #################################################################################
+
+# EC5
+def test_a6_duration_must_be_positive():
+    day = date(2026, 2, 24)
+    working = TimeWindow(time(9, 0), time(17, 0))
+    busy = []
+
+    invalid_inputs = [
+        timedelta(0),              # zero duration
+        timedelta(minutes=-30),    # negative timedelta
+        0,                         # zero int input
+        -10                        # negative int input
+    ]
+
+    for invalid in invalid_inputs:
+        with pytest.raises(ValueError, match="greater than 0"):
+            suggest_slots(day, working, busy, invalid, n=5)
+
+# EC6
+def test_a7_slot_duration_equals_requested_duration():
+    day = date(2026, 2, 24)
+    working = TimeWindow(time(9, 0), time(12, 0))
+    busy = []
+
+    duration = timedelta(minutes=30)
+
+    slots = suggest_slots(day, working, busy, duration, n=5)
+
+    for slot in slots:
+        start_dt = datetime.combine(day, slot.start_time)
+        end_dt = datetime.combine(day, slot.end_time)
+        assert (end_dt - start_dt) == duration

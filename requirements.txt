@@ -1,45 +1,72 @@
 ## Student Name: Sarah Ejaz
 ## Student ID: 220259834
 
-Problem Summary:
-The objective of the system is to recommend available appointment slots within a specific time window.
 
-Requirements:
-Requirement #1:
-Users will enter the start and end time of working hours.
+## 1. Problem Understanding - Describe the problem your system solves.
+System purpose:
+The objective of the system is to recommend appointment slots that are within working hours and do not conflict with busy intervals.
 
-Requirement #2:
-Users will enter existing busy intervals.
+Inputs to the system:
+Working hours: Start and end time of working hours. Type is object with properties for start time (type: datetime) and end time (type: datetime). The format for both properties is 00:00.
+Busy intervals: Start and end time of busy intervals. Type is object with properties for start time (type: datetime) and end time (type: datetime). The format for both properties is 00:00.
+Meeting duration: Length of meeting. Type is integer to denote total minutes of the meeting duration.
+Buffer time between meetings (optional): Type is integer to denote minutes of buffer time
+Assumption: Buffer time is after meeting time.
 
-Requirement #3:
-Users will enter a meeting duration.
+Outputs produced by the system:
+The function returns available time slots that do not conflict with busy intervals or buffer times.
 
-Requirement #4:
-Users will enter an optional buffer time between meetings.
+Primary goal of the system:
+Recommend possible available slots within working hours with required duration that do not overlap with busy intervals or buffer times.
 
-Requirement #5:
-The system shall display chronologically ordered appointment slots that fulfill the user's constraints.
+## 2. Assumptions - List assumptions about the environment, users, or inputs.
+A1: Buffer time is after meeting time
+---
 
-Constraints (C):
-Constraint #1:
-All recommended slots must be within working hours.
+## 3. Functional Requirements - Describe the main behaviors the system must perform.
+FR1.	Users will enter the start and end time of working hours.
+FR2.	Users will enter existing busy intervals.
+FR3.	Users will enter a meeting duration.
+FR4.	Users will enter an optional buffer time after meetings.
+FR5.	The system shall display chronologically ordered appointment slots that fulfill the constraints of the user.
+FR6.	The system shall display a message that describes conflicts if no slot is available.
+FR7.	The system shall notify the user of the meeting when the meeting time begins.
+FR8.	The system shall display the same order of appointment slots for the same inputs.
 
-Constraint #2:
-All recommended slots must not overlap busy intervals.
+---
+## 4. System Constraints - Constraints are conditions the system must always respect. Each constraint should reference the persona attribute it originates from.
+C1. All recommended slots must be within working hours.
+C2. All recommended slots must not overlap busy intervals.
+C3. All recommended slots must not take up buffer time.
+C4. All recommended slots must be deterministic in order under the same inputs.
+C5. All recommended slots must have durations at least as long as the required duration.
+C6. All recommended slots must be in chronological order.
+C7
+Persona: Jane and Mo
+Persona attribute: User expects same response for repeated inputs
+Attribute type: Need and Pain Point
+Operationalization: Converted into constraint
+Derived Constraint (if converted): “The system must produce deterministic ordering when provided the same inputs.”
+Current support level: Partially supported by Lab 8 system
 
-Constraint #3:
-All recommended slots must not take up buffer time.
+C8
+Persona: Jane
+Persona attribute: User expects conflicts to be resolved automatically
+Attribute type: Need
+Operationalization: Narrative only
+Derived Constraint (if converted): N/A
+Current support level: Partially supported
 
-Constraint #4:
-All recommended slots must be deterministic in order under the same inputs.
+C9
+Persona: Jane and Mo
+Persona attribute: User expects predictable ordering of reminders
+Attribute type: Behavior and Need
+Operationalization: Converted into constraint
+Derived Constraint (if converted): “The system must produce deterministic ordering when reminders share the same timestamp.”
+Current support level: Not supported
 
-Constraint #5:
-All recommended slots must have durations at least as long as the required duration.
-
-Constraint #6:
-All recommended slots must be in chronological order.
-
-Acceptance Criteria (AC):
+---
+## 5. Acceptance Criteria - Acceptance criteria define how system behavior will be verified.
 AC1:
 Given I have my working hours,
 When I enter the start and end time of my working hours,
@@ -47,36 +74,48 @@ Then I should see recommended slots that are within my working hours.
 Linked Constraint ID: C1
 
 AC2:
-Given I have busy intervals,12
+Given I have busy intervals,
 When I enter the start and end time of my busy intervals,
 Then I should see recommended slots that do not overlap my busy intervals.
 Linked Constraint ID: C2
 
 AC3:
-Given I have buffer time between meetings,
+Given I have buffer time between meetings to schedule,
 When I enter the duration of my buffer time,
 Then I should see recommended slots that do not overlap with the buffer time.
 Linked Constraint ID: C3
 
 AC4:
-Given I have details of my schedule and meetings,
+Given I have details of my schedule and meetings to schedule,
 When I enter the details of my schedule and meetings,
 Then I should see recommended slots that have the same order with the same inputs.
-Linked Constraint ID: C4
+Linked Constraint ID: C4, C7
 
 AC5:
-Given I have a meeting,
+Given I have a meeting to schedule,
 When I enter the duration of the meeting,
 Then I should see recommended slots with durations at least as long as the required duration.
 Linked Constraint ID: C5
 
 AC6:
-Given I have a meeting,
+Given I have a meeting to schedule,
 When I enter the details of the meeting,
 Then I should see recommended slots in chronological order.
 Linked Constraint ID: C6
 
-Edge Cases (EC):
+AC7:
+Given I have a meeting to schedule,
+When I enter the details of the meeting,
+Then I should see available slots that the system recommends after resolving all conflicts.
+Linked Constraint ID: C8
+
+AC8:
+Given I have scheduled a meeting,
+When the meeting time begins,
+Then I should receive a notification about the meeting.
+Linked Constraint ID: C9
+---
+## 6. Edge Cases - Describe unusual or boundary situations the system must handle.
 EC1: Overlapping busy intervals
 Description: The user enters a busy interval during which there is already an existing busy interval.
 Linked Constraint ID(s): C2
@@ -96,3 +135,62 @@ EC4: Lack of availability
 Description: There is no availability within working hours.
 Linked Constraint ID(s): C1
 Covered by Acceptance Criteria ID(s): AC1
+---
+## 7. Traceability - Link functional requirements to constraints and acceptance criteria. FR → C → AC mapping
+FR1 -> C1 -> AC1
+FR2 -> C2 -> AC2
+FR3 -> C5 -> AC5
+FR4 -> C3 -> AC3
+FR5 -> C4 -> AC6
+FR6 -> AC7
+FR7 -> C9 -> AC8
+FR8 -> C4, C6 -> AC4
+
+
+
+########
+
+REVISION NOTES:
+
+- Revision Note 1
+Requirement updated: C5 - All recommended slots must have durations at least as long as the required duration.
+Reason: During requirement review the LLM identified ambiguity in the term "at least" i.e. no maximum is set.
+Action: Updated C5 - All recommended slots must have durations as long as required duration.
+
+- Revision Note 2
+Requirement updated: C8 - User expects conflicts to be resolved automatically.
+Reason: During requirement review, the LLM identified ambiguity as to how conflicts are resolved.
+Action: Conflict resolution is done through filtering only.
+
+- Revision Note 3
+Requirements added:
+C10
+Persona: Mo
+Persona attribute: User requires edge cases to be handled and explicit explanations from the system
+Attribute Type: Behavior and Need
+Operationalization: Converted into constraint
+Derived Constraint: The system must provide an error message when the user enters invalid inputs such as negative values or 0 for time duration.
+Current support level: Not supported
+
+EC5: Invalid inputs
+Description: Input for time duration being negative or 0
+Linked Constraint ID(s): C10
+Covered by Acceptance Criteria ID(s): AC2, AC3
+
+Reason: During requirement review, the LLM identified the lack of handling invalid inputs for time durations.
+Action: Constraint and edge case added.
+
+- Revision Note 4
+Requirements updated: C4 - All recommended slots must be deterministic in order based on timestamps as a tiebreaker under the same inputs.
+Reason: During requirement review, the LLM identified the use of both deterministic and chronological.
+Action: C4 updated
+
+- Revision Note 5
+Requirement added:
+EC6: Slot duration
+Description: Slot duration is equal to requested duration
+Linked Constraint ID(s): C5
+Covered by Acceptance Criteria ID(s): AC5
+
+Reason: Slot duration must be checked so that it does not exceed the duration as required by the user.
+Action: EC6 added
